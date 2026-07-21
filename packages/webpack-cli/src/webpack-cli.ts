@@ -14,7 +14,6 @@ import {
   program,
 } from "commander";
 import { type Config as EnvinfoConfig, type Options as EnvinfoOptions } from "envinfo";
-import { type prepare } from "rechoir";
 import {
   type Argument as WebpackArgument,
   type Colors as WebpackColors,
@@ -31,6 +30,7 @@ import {
   default as webpack,
 } from "webpack";
 import { type Configuration as DevServerConfiguration } from "webpack-dev-server";
+import { type RechoirError } from "./rechoir/index.js";
 
 const WEBPACK_PACKAGE_IS_CUSTOM = Boolean(process.env.WEBPACK_PACKAGE);
 const WEBPACK_PACKAGE = WEBPACK_PACKAGE_IS_CUSTOM
@@ -69,15 +69,6 @@ const TSX_LOADABLE_EXTENSIONS = new Set([".ts", ".tsx", ".cts", ".mts", ".jsx"])
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type RecordAny = Record<string, any>;
-
-interface Rechoir {
-  prepare: typeof prepare;
-}
-
-interface RechoirError extends Error {
-  failures: RechoirError[];
-  error: Error;
-}
 
 type PackageManager = "pnpm" | "yarn" | "npm";
 
@@ -2921,7 +2912,7 @@ class WebpackCLI {
             };
 
             if (interpreted && !disableInterpret) {
-              const rechoir: Rechoir = (await import("rechoir")).default;
+              const rechoir = (await import("./rechoir/index.js")).default;
 
               try {
                 rechoir.prepare(extensions, configPath);
@@ -2936,7 +2927,7 @@ class WebpackCLI {
                     this.logger.error(`Unable to load '${configPath}'`);
                     this.logger.error((error as RechoirError).message);
                     for (const failure of (error as RechoirError).failures) {
-                      this.logger.error(failure.error.message);
+                      this.logger.error((failure.error as Error).message);
                     }
                     if (tsxFailure) {
                       // Only the first line — `require` errors append a noisy
