@@ -25,18 +25,18 @@ const runTest = async (pkg, cliArgs = [], logMessage = undefined, isSubPackage =
   // Simulate package missing
   swapPkgName(pkg, isSubPackage);
 
-  const { execa } = await import("execa");
+  const { x } = await import("tinyexec");
   const abortController = new AbortController();
-  const proc = execa(CLI_ENTRY_PATH, cliArgs, {
-    cwd: __dirname,
-    reject: false,
-    gracefulCancel: true,
-    cancelSignal: abortController.signal,
+  const proc = x(CLI_ENTRY_PATH, cliArgs, {
+    nodeOptions: {
+      cwd: __dirname,
+    },
+    signal: abortController.signal,
   });
 
-  proc.stdin.setDefaultEncoding("utf8");
+  proc.process.stdin.setDefaultEncoding("utf8");
 
-  proc.stdout.on("data", (chunk) => {
+  proc.process.stdout.on("data", (chunk) => {
     console.log(`  stdout: ${chunk.toString()}`);
   });
 
@@ -51,7 +51,7 @@ const runTest = async (pkg, cliArgs = [], logMessage = undefined, isSubPackage =
     let hasPrompt = false;
     let hasPassed = false;
 
-    proc.stderr.on("data", (chunk) => {
+    proc.process.stderr.on("data", (chunk) => {
       const data = stripVTControlCharacters(chunk.toString());
 
       console.log(`  stderr: ${data}`);
@@ -70,13 +70,13 @@ const runTest = async (pkg, cliArgs = [], logMessage = undefined, isSubPackage =
       }
     });
 
-    proc.on("exit", () => {
+    proc.process.on("exit", () => {
       swapPkgName(`.${pkg}`, isSubPackage);
       clearTimeout(timeout);
       resolve(hasPassed);
     });
 
-    proc.on("error", () => {
+    proc.process.on("error", () => {
       swapPkgName(`.${pkg}`, isSubPackage);
       clearTimeout(timeout);
       resolve(false);
@@ -88,16 +88,16 @@ const runTestStdout = async ({ packageName, cliArgs, logMessage, isSubPackage, c
   // Simulate package missing
   swapPkgName(packageName, isSubPackage);
 
-  const { execa } = await import("execa");
+  const { x } = await import("tinyexec");
   const abortController = new AbortController();
-  const proc = execa(CLI_ENTRY_PATH, cliArgs, {
-    cwd: cwd || __dirname,
-    reject: false,
-    gracefulCancel: true,
-    cancelSignal: abortController.signal,
+  const proc = x(CLI_ENTRY_PATH, cliArgs, {
+    nodeOptions: {
+      cwd: cwd || __dirname,
+    },
+    signal: abortController.signal,
   });
 
-  proc.stdin.setDefaultEncoding("utf8");
+  proc.process.stdin.setDefaultEncoding("utf8");
 
   return new Promise((resolve) => {
     const timeout = setTimeout(() => {
@@ -107,7 +107,7 @@ const runTestStdout = async ({ packageName, cliArgs, logMessage, isSubPackage, c
 
     let hasPassed = false;
 
-    proc.stdout.on("data", (chunk) => {
+    proc.process.stdout.on("data", (chunk) => {
       const data = stripVTControlCharacters(chunk.toString());
 
       console.log(`  stdout: ${data}`);
@@ -118,18 +118,18 @@ const runTestStdout = async ({ packageName, cliArgs, logMessage, isSubPackage, c
       }
     });
 
-    proc.stderr.on("data", (chunk) => {
+    proc.process.stderr.on("data", (chunk) => {
       const data = stripVTControlCharacters(chunk.toString());
       console.log(`  stderr: ${data}`);
     });
 
-    proc.on("exit", () => {
+    proc.process.on("exit", () => {
       swapPkgName(`.${packageName}`, isSubPackage);
       clearTimeout(timeout);
       resolve(hasPassed);
     });
 
-    proc.on("error", () => {
+    proc.process.on("error", () => {
       swapPkgName(`.${packageName}`, isSubPackage);
       clearTimeout(timeout);
       resolve(false);
@@ -147,16 +147,16 @@ const runTestStdoutWithInput = async ({
   // Simulate package missing
   swapPkgName(packageName, isSubPackage);
 
-  const { execa } = await import("execa");
+  const { x } = await import("tinyexec");
   const abortController = new AbortController();
-  const proc = execa(CLI_ENTRY_PATH, cliArgs, {
-    cwd: __dirname,
-    reject: false,
-    gracefulCancel: true,
-    cancelSignal: abortController.signal,
+  const proc = x(CLI_ENTRY_PATH, cliArgs, {
+    nodeOptions: {
+      cwd: __dirname,
+    },
+    signal: abortController.signal,
   });
 
-  proc.stdin.setDefaultEncoding("utf8");
+  proc.process.stdin.setDefaultEncoding("utf8");
 
   return new Promise((resolve) => {
     const timeout = setTimeout(() => {
@@ -166,7 +166,7 @@ const runTestStdoutWithInput = async ({
 
     let hasPassed = false;
 
-    proc.stdout.on("data", (chunk) => {
+    proc.process.stdout.on("data", (chunk) => {
       const data = stripVTControlCharacters(chunk.toString());
       console.log(`  stdout: ${data}`);
 
@@ -177,23 +177,23 @@ const runTestStdoutWithInput = async ({
 
       for (const input of Object.keys(inputs)) {
         if (data.includes(input)) {
-          proc.stdin.write(inputs[input]);
+          proc.process.stdin.write(inputs[input]);
         }
       }
     });
 
-    proc.stderr.on("data", (chunk) => {
+    proc.process.stderr.on("data", (chunk) => {
       const data = stripVTControlCharacters(chunk.toString());
       console.log(`  stderr: ${data}`);
     });
 
-    proc.on("exit", () => {
+    proc.process.on("exit", () => {
       swapPkgName(`.${packageName}`, isSubPackage);
       clearTimeout(timeout);
       resolve(hasPassed);
     });
 
-    proc.on("error", () => {
+    proc.process.on("error", () => {
       swapPkgName(`.${packageName}`, isSubPackage);
       clearTimeout(timeout);
       resolve(false);
@@ -205,17 +205,17 @@ const runTestWithHelp = async (pkg, cliArgs = [], logMessage = undefined, isSubP
   // Simulate package missing
   swapPkgName(pkg, isSubPackage);
 
-  const { execa } = await import("execa");
+  const { x } = await import("tinyexec");
   const abortController = new AbortController();
-  const proc = execa(CLI_ENTRY_PATH, cliArgs, {
-    cwd: __dirname,
-    reject: false,
-    gracefulCancel: true,
-    cancelSignal: abortController.signal,
+  const proc = x(CLI_ENTRY_PATH, cliArgs, {
+    nodeOptions: {
+      cwd: __dirname,
+    },
+    signal: abortController.signal,
   });
 
-  proc.stdin.setDefaultEncoding("utf8");
-  proc.stdout.on("data", (chunk) => {
+  proc.process.stdin.setDefaultEncoding("utf8");
+  proc.process.stdout.on("data", (chunk) => {
     console.log(`  stdout: ${chunk.toString()}`);
   });
 
@@ -231,7 +231,7 @@ const runTestWithHelp = async (pkg, cliArgs = [], logMessage = undefined, isSubP
     let hasUndefinedLogMessage = false;
     let hasPassed = false;
 
-    proc.stderr.on("data", (chunk) => {
+    proc.process.stderr.on("data", (chunk) => {
       const data = stripVTControlCharacters(chunk.toString());
 
       console.log(`  stderr: ${data}`);
@@ -250,13 +250,13 @@ const runTestWithHelp = async (pkg, cliArgs = [], logMessage = undefined, isSubP
       }
     });
 
-    proc.on("exit", () => {
+    proc.process.on("exit", () => {
       swapPkgName(`.${pkg}`, isSubPackage);
       clearTimeout(timeout);
       resolve(hasPassed);
     });
 
-    proc.on("error", () => {
+    proc.process.on("error", () => {
       swapPkgName(`.${pkg}`, isSubPackage);
       clearTimeout(timeout);
       resolve(false);

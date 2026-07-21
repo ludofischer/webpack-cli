@@ -12,10 +12,10 @@ describe("env object", () => {
     expect(stderr).toBeFalsy();
     expect(stdout).toBeTruthy();
 
-    const { execa } = await import("execa");
+    const { x } = await import("tinyexec");
     const executable = path.join(__dirname, "./dist/main.js");
-    const bundledScript = await execa("node", [executable]);
+    const bundledScript = await x("node", [executable]);
 
-    expect(bundledScript.stdout).toBe("environment is development");
+    expect(bundledScript.stdout).toBe("environment is development\n");
   });
 });

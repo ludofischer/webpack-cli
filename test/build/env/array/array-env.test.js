@@ -15,11 +15,11 @@ describe("env array", () => {
     expect(stderr).toBeFalsy();
     expect(stdout).toBeTruthy();
 
-    const { execa } = await import("execa");
-    const devScript = await execa("node", [devFile]);
-    const prodScript = await execa("node", [prodFile]);
+    const { x } = await import("tinyexec");
+    const devScript = await x("node", [devFile]);
+    const prodScript = await x("node", [prodFile]);
 
-    expect(devScript.stdout).toBe("environment is development");
-    expect(prodScript.stdout).toBe("environment is production");
+    expect(devScript.stdout.trim()).toBe("environment is development");
+    expect(prodScript.stdout.trim()).toBe("environment is production");
   });
 });

@@ -6,9 +6,9 @@ const { run } = require("../../../utils/test-utils");
 describe("webpack cli", () => {
   it('should work with the "disable-interpret" option from flags', async () => {
     const configFileName = "webpack.config";
-    const { execa } = await import("execa");
+    const { x } = await import("tinyexec");
 
-    await execa("tsc", [], { cwd: __dirname });
+    await x("tsc", [], { nodeOptions: { cwd: __dirname } });
 
     const { exitCode, stderr, stdout } = await run(__dirname, ["--disable-interpret"]);
     unlinkSync(resolve(__dirname, `${configFileName}.js`));

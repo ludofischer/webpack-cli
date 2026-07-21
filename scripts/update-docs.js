@@ -9,13 +9,19 @@ const [majorDevServerVersion] = version.split(".");
  * @returns {Promise<void>}
  */
 async function updateDocs() {
-  const { execaNode } = await import("execa");
-  const { stdout: cliOptions } = await execaNode(
-    resolve(__dirname, "../packages/webpack-cli/bin/cli.js"),
-    ["--help=verbose", "--no-color"],
+  const { x } = await import("tinyexec");
+  const { stdout: cliOptions } = await x(
+    "node",
+    [
+      `--import=${pathToFileURL(resolve(__dirname, "./set-blocking.js"))}`,
+      resolve(__dirname, "../packages/webpack-cli/bin/cli.js"),
+      "--help=verbose",
+      "--no-color",
+    ],
     {
-      cwd: __dirname,
-      nodeOptions: [`--import=${pathToFileURL(resolve(__dirname, "./set-blocking.js"))}`],
+      nodeOptions: {
+        cwd: __dirname,
+      },
     },
   );
 
@@ -26,12 +32,19 @@ async function updateDocs() {
   writeFileSync("OPTIONS.md", mdContent);
 
   // serve options
-  const { stdout: serveOptions } = await execaNode(
-    resolve(__dirname, "../packages/webpack-cli/bin/cli.js"),
-    ["serve", "--help", "--no-color"],
+  const { stdout: serveOptions } = await x(
+    "node",
+    [
+      `--import=${pathToFileURL(resolve(__dirname, "./set-blocking.js"))}`,
+      resolve(__dirname, "../packages/webpack-cli/bin/cli.js"),
+      "serve",
+      "--help",
+      "--no-color",
+    ],
     {
-      cwd: __dirname,
-      nodeOptions: [`--import=${resolve(__dirname, "./set-blocking.js")}`],
+      nodeOptions: {
+        cwd: __dirname,
+      },
     },
   );
 

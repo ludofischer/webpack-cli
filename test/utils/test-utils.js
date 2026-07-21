@@ -33,27 +33,27 @@ const processKill = (process) => {
 
 /**
  * Webpack CLI test runner.
- * @param {import("execa")} execa execa API
+ * @param {import("tinyexec").x} x tinyexec API
  * @param {string} cwd The path to folder that contains test
  * @param {string[]=} args Array of arguments
  * @param {TestOptions=} options Options for tests
- * @returns {import("execa").Result} child process
+ * @returns {import("tinyexec").Result} child process
  */
-const createProcess = ({ execaNode, execa }, cwd, args, options) => {
-  const { nodeOptions = [] } = options;
-  const processExecutor = nodeOptions.length ? execaNode : execa;
+const createProcess = (x, cwd, args, options) => {
+  const { nodeOptions = [], ...restOptions } = options;
+  const executorPath =
+    typeof options.executorPath !== "undefined" ? options.executorPath : WEBPACK_PATH;
+  const isNode = nodeOptions.length > 0;
+  const command = isNode ? "node" : executorPath;
+  const commandArgs = isNode ? [...nodeOptions, executorPath, ...(args || [])] : args || [];
 
-  return processExecutor(
-    typeof options.executorPath !== "undefined" ? options.executorPath : WEBPACK_PATH,
-    args || [],
-    {
+  return x(command, commandArgs, {
+    nodeOptions: {
       cwd: path.resolve(cwd),
-      reject: false,
       stdio: ENABLE_LOG_COMPILATION ? "inherit" : "pipe",
-      maxBuffer: Infinity,
-      ...options,
     },
-  );
+    ...restOptions,
+  });
 };
 
 /**
@@ -61,11 +61,17 @@ const createProcess = ({ execaNode, execa }, cwd, args, options) => {
  * @param {string} cwd The path to folder that contains test
  * @param {string[]=} args Array of arguments
  * @param {TestOptions=} options Options for tests
- * @returns {Promise<import("execa").Result>} child process
+ * @returns {Promise<import("tinyexec").Result>} child process
  */
 const run = async (cwd, args = [], options = {}) => {
-  const execa = await import("execa");
-  return createProcess(execa, cwd, args, options);
+  const { x } = await import("tinyexec");
+  const result = await createProcess(x, cwd, args, options);
+
+  return {
+    ...result,
+    stdout: result.stdout.replace(/\r?\n$/, ""),
+    stderr: result.stderr.replace(/\r?\n$/, ""),
+  };
 };
 
 /**
@@ -73,11 +79,11 @@ const run = async (cwd, args = [], options = {}) => {
  * @param {string} cwd The path to folder that contains test
  * @param {string[]=} args Array of arguments
  * @param {TestOptions=} options Options for tests
- * @returns {Promise<import("execa").Result>} The webpack output or Promise when nodeOptions are present
+ * @returns {Promise<import("tinyexec").Result>} The webpack output or Promise when nodeOptions are present
  */
 const runWatch = async (cwd, args = [], options = {}) => {
-  const execa = await import("execa");
-  const process = createProcess(execa, cwd, args, options);
+  const { x } = await import("tinyexec");
+  const process = createProcess(x, cwd, args, options);
   const outputKillStr = options.killString || /webpack \d+\.\d+\.\d/;
   const { stdoutKillStr } = options;
   const { stderrKillStr } = options;
@@ -88,7 +94,7 @@ const runWatch = async (cwd, args = [], options = {}) => {
   if (options.handler) {
     options.handler(process);
   } else {
-    process.stdout.pipe(
+    process.process.stdout.pipe(
       new Writable({
         write(chunk, encoding, callback) {
           const output = stripVTControlCharacters(chunk.toString("utf8"));
@@ -108,7 +114,7 @@ const runWatch = async (cwd, args = [], options = {}) => {
       }),
     );
 
-    process.stderr.pipe(
+    process.process.stderr.pipe(
       new Writable({
         write(chunk, encoding, callback) {
           const output = stripVTControlCharacters(chunk.toString("utf8"));
@@ -141,21 +147,19 @@ const runWatch = async (cwd, args = [], options = {}) => {
  * @returns {Promise<{ stdout: string, stderr: string }>} result
  */
 const runPromptWithAnswers = async (cwd, args, answers = [], options = {}) => {
-  const execa = await import("execa");
-  const proc = createProcess(execa, cwd, args, {
+  const { x } = await import("tinyexec");
+  const proc = createProcess(x, cwd, args, {
     ...options,
-    // TODO remove me when node@18 will be removed from support
-    cleanup: false,
   });
 
-  proc.stdin.setDefaultEncoding("utf8");
+  proc.process.stdin.setDefaultEncoding("utf8");
 
   let currentAnswer = 0;
   let waitAnswer = true;
 
   const writeAnswer = (output) => {
     if (answers.length === 0) {
-      proc.stdin.write(output);
+      proc.process.stdin.write(output);
       processKill(proc);
 
       return;
@@ -164,16 +168,16 @@ const runPromptWithAnswers = async (cwd, args, answers = [], options = {}) => {
     if (currentAnswer < answers.length) {
       const answer = answers[currentAnswer];
 
-      proc.stdin.write(answer);
+      proc.process.stdin.write(answer);
       waitAnswer = true;
       currentAnswer++;
     }
   };
 
   // Uncomment for debugging
-  // proc.stderr.pipe(process.stdout);
+  // proc.process.stderr.pipe(process.stdout);
 
-  proc.stdout.pipe(
+  proc.process.stdout.pipe(
     new Writable({
       write(chunk, encoding, callback) {
         const output = chunk.toString("utf8");
@@ -214,7 +218,7 @@ const runPromptWithAnswers = async (cwd, args, answers = [], options = {}) => {
       }
     };
 
-    proc.stdout.pipe(
+    proc.process.stdout.pipe(
       concat((result) => {
         stdoutDone = true;
         obj.stdout = result.toString();
@@ -223,7 +227,7 @@ const runPromptWithAnswers = async (cwd, args, answers = [], options = {}) => {
       }),
     );
 
-    proc.stderr.pipe(
+    proc.process.stderr.pipe(
       concat((result) => {
         stderrDone = true;
         obj.stderr = result.toString();

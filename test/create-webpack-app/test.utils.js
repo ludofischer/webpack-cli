@@ -16,7 +16,7 @@ function createPathDependentUtils(cli) {
    * @param {string} cwd The path to folder that contains test
    * @param {string[]} args Array of arguments
    * @param {TestOptions} options Options for tests
-   * @returns {Promise<import("execa").Result>} child process
+   * @returns {Promise<import("tinyexec").Result>} child process
    */
   const run = async (cwd, args = [], options = {}) =>
     testUtilsPkg.run(cwd, args, {
@@ -29,7 +29,7 @@ function createPathDependentUtils(cli) {
    * @param {string} cwd The path to folder that contains test
    * @param {string[]} args Array of arguments
    * @param {TestOptions} options Options for tests
-   * @returns {Promise<import("execa").Result>} The webpack output or Promise when nodeOptions are present
+   * @returns {Promise<import("tinyexec").Result>} The webpack output or Promise when nodeOptions are present
    */
   const runWatch = async (cwd, args = [], options = {}) =>
     testUtilsPkg.runWatch(cwd, args, {
